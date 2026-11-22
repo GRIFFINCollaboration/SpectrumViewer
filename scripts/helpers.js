@@ -4788,7 +4788,7 @@ function HPGeEfficiency(param, logEn){
 // Perform a polynomial regression with a least squares estimator
 function efficiencyRegression(dataX,dataY) {
 
-  console.log('efficiencyRegression');
+//  console.log('efficiencyRegression');
   //  console.log(dataX);
   //  console.log(dataY);
   var params = [];
@@ -4816,7 +4816,7 @@ function efficiencyRegression(dataX,dataY) {
 
   params = [b, a];
   if (typeof(console) != 'undefined') {
-    console.log("params: [" + b + ", " + a + "]");
+  //  console.log("params: [" + b + ", " + a + "]");
   }
 
   return(params);

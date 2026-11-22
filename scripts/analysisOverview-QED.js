@@ -1,4 +1,5 @@
 
+const getBinWidth = (n) => Math.max(1, 5 * (n - 1)); // BinWidth = 1,5,10,15,20
 // Function to setup the QED widget if QED data is present in this histogram file
 function setupQEDplots(){
   console.log("setupQEDplots...");
@@ -35,132 +36,178 @@ function setupQEDplots(){
 
   ,"QED_DCS_azimuth2_93_103_idealized": [4475,14122,22403,30572,37987,48191,58367,65013,69714,72410,66315,64007,61903,59172,57145,59091,65989,79222,102613,90053,80845,77510,76065,75944,76235,77024,71545,67884,64162,63194,61345,61779,60398,59461,57815,57560,57509,57770,58848,60057,61058,62486,63152,64421,68393,66873,66432,66392,69715,69671,68799,66325,63619,62676,62275,61393,59713,58838,59131,59297,60382,60135,59871,60795,62246,65430,67274,66369,64187,63127,62041,62589,63215,63140,62450,61624,59138,58147,57458,56722,55746,55620,54865,54697,54506,54829,55179,56511,57216,57137,57634,58184,57995,57488,57307,56846,56632,56639,56502,56126,55919,56401,56618,57477,58998,59314,59534,59464,58636,57475,56840,56609,56879,57004,57133,57195,57165,57340,58113,58609,59737,60472,61691,62743,64255,65358,65587,67149,70096,73484,76450,76203,71298,68850,68545,70905,67858,65010,65175,64670,64546,64330,64297,64608,64686,65648,67323,68983,71488,70052,71021,73428,77167,81926,89303,81525,77180,75381,74023,74855,82295,93015,88502,77163,73375,73442,76182,81517,89220,100073,116697,119866,119213,110140,97524,87414,73705,59993,46182,31095,32938,50585,67369,82606,96691,110896,123385,132677,135849,132642,116563,108495,102209,97726,94926,97281,106043,118592,155525,141294,124820,120903,118584,119053,119402,125478,115159,107526,101709,98209,94920,93704,90101,86969,84499,84555,84358,84687,85270,86319,88136,90929,94399,98828,108574,104266,103925,104613,108093,106610,103853,100388,96091,93619,93280,91198,88976,87594,85909,85268,86060,86727,88008,90732,91873,94273,96407,95711,92878,90888,89901,90408,91666,91776,90687,89607,86164,84443,84111,82562,81600,81076,80036,78977,77930,77805,78147,79621,80316,79882,80368,81438,81106,80099,80135,80448,80964,82039,82656,82813,82131,82594,81821,83150,85738,86637,87700,87058,85535,84609,84483,84190,84618,84879,84714,85144,85887,84843,84719,84828,85623,87446,89376,91585,94265,96483,96480,98639,103519,107685,112959,114880,108963,106011,105750,109955,101240,95848,93646,92322,91274,91009,91438,91282,92652,93050,95804,99550,102862,103622,106727,110088,117263,127137,140018,127351,120996,118275,117993,120587,131262,148434,129092,115904,111782,110729,114039,122032,128227,137938,154848,157163,152042,138363,120871,102262,81725,58108,35928,11951]
 };
+
+// Set up weighting factors store
 if(!dataStore.QEDAzimuthalWeightingFactors){
-  console.log("Create the dataStore.QEDAzimuthalWeightingFactors object for idealized"); dataStore.QEDAzimuthalWeightingFactors = {}; }
-  var keys = Object.keys(idealizedWeightingFactors);
-  for(var i=0; i<keys.length; i++){
-    dataStore.QEDAzimuthalWeightingFactors[keys[i]] = idealizedWeightingFactors[keys[i]];
-  }
-
-  // Print the dataStore in the console for debugging purposes
-  console.log(dataStore);
-
-  // Bail out if there are no QED plots
-  if(dataStore.detTypesData["QED01"].activeChans<10
-  && dataStore.detTypesData["QED02"].activeChans<10
-  && dataStore.detTypesData["QED03"].activeChans<10
-  && dataStore.detTypesData["QED04"].activeChans<10
-  && dataStore.detTypesData["QED05"].activeChans<10
-  && dataStore.detTypesData["QED06"].activeChans<10){
-    document.getElementById('widget-qed').classList.add('hidden'); // hide the QED widget
-    return; // cleanly exit
-  }
-
-  // Add the Weighting Factor histograms to the object and remove them from the rawData object
-  for(var i=0; i<dataStore.QEDanalysisWFList.length; i++){
-    thisKey = dataStore.histoFileName.split(".")[0] + ":" + dataStore.QEDanalysisWFList[i];
-    if(dataStore.rawData[thisKey]){
-      dataStore.QEDAzimuthalWeightingFactors[thisKey] = dataStore.rawData[thisKey];
-      delete dataStore.rawData[thisKey];
-    }
-  }
-  console.log(dataStore);
-
-  // Set up the plot menu
-  // Create a select input for the choice of spectrum data
-  var spectraSelect = document.createElement("select");
-  spectraSelect.id = 'QEDSpectraSelect';
-  spectraSelect.name = 'QEDSpectraSelect';
-  spectraSelect.onchange = function(){
-    dataStore.QEDhistoName = dataStore.histoFileName.split(".")[0] + ":" + document.getElementById('QEDSpectraSelect').value;
-    var binWidth = Number(document.getElementById('QEDBinsSelect').value);
-    createQEDplotly(dataStore.QEDparentDiv, dataStore.QEDhistoName, dataStore.QEDtitle, binWidth);
-  }.bind(spectraSelect);
-  document.getElementById('widget-qed-menu-Spectra').appendChild(spectraSelect);
-
-
-  normSelect = document.createElement("select");
-  normSelect.id = 'QEDNormSelect';
-  normSelect.name = 'QEDNormSelect';
-  normSelect.onchange = function(){
-    dataStore.QEDhistoName = dataStore.histoFileName.split(".")[0] + ":" + document.getElementById('QEDSpectraSelect').value;
-    var binWidth = Number(document.getElementById('QEDBinsSelect').value);
-    createQEDplotly(dataStore.QEDparentDiv, dataStore.QEDhistoName, dataStore.QEDtitle, binWidth);
-  }.bind(normSelect);
-  document.getElementById('widget-qed-menu-Norm').appendChild(normSelect);
-
-
-  binsSelect = document.createElement("select");
-  binsSelect.id = 'QEDBinsSelect';
-  binsSelect.name = 'QEDBinsSelect';
-  binsSelect.onchange = function(){
-    createQEDplotly(dataStore.QEDparentDiv, dataStore.QEDhistoName, dataStore.QEDtitle, Number(document.getElementById('QEDBinsSelect').value));
-  }
-  document.getElementById('widget-qed-menu-Bin').appendChild(binsSelect);
-
-  excludeSelect = document.createElement("select");
-  excludeSelect.id = 'QEDexcludeSelect';
-  excludeSelect.name = 'QEDexcludeSelect';
-  excludeSelect.onchange = function(){
-    createQEDplotly(dataStore.QEDparentDiv, dataStore.QEDhistoName, dataStore.QEDtitle, Number(document.getElementById('QEDBinsSelect').value));
-  }
-  document.getElementById('widget-qed-menu-Exclude').appendChild(excludeSelect);
-
-
-
-  // Add the list of spectra as the options of the select
-  firstSelect = document.getElementById('QEDSpectraSelect');
-  for(var i=0; i<dataStore.QEDanalysisSpectrumList.length; i++){
-    firstSelect.add( new Option(dataStore.QEDanalysisSpectrumList[i], dataStore.QEDanalysisSpectrumList[i]) );
-  }
-  // Add the list of spectra as the options of the select - with normalization
-  secondSelect = document.getElementById('QEDNormSelect');
-  // for(var i=0; i<dataStore.QEDanalysisSpectrumList.length; i++){
-  //thisSelect.add( new Option(dataStore.QEDanalysisSpectrumList[i]+"_normalized", dataStore.QEDanalysisSpectrumList[i]+"_normalized") );
-  secondSelect.add( new Option("No normalization (raw spectrum)", "_raw") );
-  secondSelect.add( new Option("Idealized geometry weighting factors", "_idealized") );
-  secondSelect.add( new Option("Individual hits weighting factors", "_individual") );
-  secondSelect.add( new Option("Coincidence hits weighting factors", "_coincidence") );
-
-  // }
-  thirdSelect = document.getElementById('QEDBinsSelect');
-  thirdSelect.add(new Option("1 degree", 1));
-  for(var i=0; i<4; i++){
-    var testBin = 5*i + 5;
-    thirdSelect.add( new Option(testBin+" degrees", testBin));
-  }
-
-  // Add the options for the Exclude bins select
-  fourthSelect = document.getElementById('QEDexcludeSelect');
-  fourthSelect.add( new Option("Include all bins", 0) );
-  fourthSelect.add( new Option("Exclude 5 degrees around 0, 180 and 360 degrees.", 1) );
-  fourthSelect.value = 0;
-
-  // Set the defaults to start
-  defaultSelection = "QED_DCS_azimuth_0_180";
-  firstSelect.value = defaultSelection; // default selection for initial draw
-  secondSelect.value = "_raw"; // no normalization
-  thirdSelect.value = 1;
-
-  // Define the target div for the Plotly graph
-  dataStore.QEDparentDiv = 'widget-qed-plotly-final'; // defined in analysisOverview.html file
-
-  // Define the spectrum to be used for the data of this plot
-  dataStore.QEDhistoName = dataStore.histoFileName.split(".")[0] + ":" + defaultSelection;
-
-  // Define the title to be displayed at the top of the plot
-  dataStore.QEDtitle = 'QED azimuthal';
-
-  binWidth = Number(thirdSelect.value);
-
-  // Initial draw on start up
-  // Call the function that will create the Plotly graph with the information given
-  createQEDplotly(dataStore.QEDparentDiv, dataStore.QEDhistoName, dataStore.QEDtitle, binWidth);
+  console.log("Create the dataStore.QEDAzimuthalWeightingFactors object for idealized");
+  dataStore.QEDAzimuthalWeightingFactors = {};
+}
+var keys = Object.keys(idealizedWeightingFactors);
+for(var i=0; i<keys.length; i++){
+  dataStore.QEDAzimuthalWeightingFactors[keys[i]] = idealizedWeightingFactors[keys[i]];
 }
 
+// Create the global object for plot data
+dataStore.QEDplotData = {};
+
+// Print the dataStore in the console for debugging purposes
+console.log(dataStore);
+
+// Bail out if there are no QED plots
+if(dataStore.detTypesData["QED01"].activeChans<10
+&& dataStore.detTypesData["QED02"].activeChans<10
+&& dataStore.detTypesData["QED03"].activeChans<10
+&& dataStore.detTypesData["QED04"].activeChans<10
+&& dataStore.detTypesData["QED05"].activeChans<10
+&& dataStore.detTypesData["QED06"].activeChans<10){
+  document.getElementById('widget-qed').classList.add('hidden'); // hide the QED widget
+  return; // cleanly exit
+}
+
+// Add the Weighting Factor histograms to the object and remove them from the rawData object
+for(var i=0; i<dataStore.QEDanalysisWFList.length; i++){
+  thisKey = dataStore.histoFileName.split(".")[0] + ":" + dataStore.QEDanalysisWFList[i];
+  if(dataStore.rawData[thisKey]){
+    dataStore.QEDAzimuthalWeightingFactors[thisKey] = dataStore.rawData[thisKey];
+    delete dataStore.rawData[thisKey];
+  }
+}
+console.log(dataStore);
+
+// Set up the plot menu
+// Create a select input for the choice of spectrum data
+var spectraSelect = document.createElement("select");
+spectraSelect.id = 'QEDSpectraSelect';
+spectraSelect.name = 'QEDSpectraSelect';
+spectraSelect.onchange = function(){
+  dataStore.QEDhistoName = dataStore.histoFileName.split(".")[0]+":"+document.getElementById('QEDSpectraSelect').value;
+  var key = dataStore.QEDhistoName+"-"+document.getElementById('QEDNormSelect').value+"-"+document.getElementById('QEDBinsSelect').value;
+  loadPlots(key);
+}.bind(spectraSelect);
+document.getElementById('widget-qed-menu-Spectra').appendChild(spectraSelect);
+
+
+normSelect = document.createElement("select");
+normSelect.id = 'QEDNormSelect';
+normSelect.name = 'QEDNormSelect';
+normSelect.onchange = function(){
+  dataStore.QEDhistoName = dataStore.histoFileName.split(".")[0]+":"+document.getElementById('QEDSpectraSelect').value;
+  var key = dataStore.QEDhistoName+"-"+document.getElementById('QEDNormSelect').value+"-"+document.getElementById('QEDBinsSelect').value;
+  loadPlots(key);
+}.bind(normSelect);
+document.getElementById('widget-qed-menu-Norm').appendChild(normSelect);
+
+
+binsSelect = document.createElement("select");
+binsSelect.id = 'QEDBinsSelect';
+binsSelect.name = 'QEDBinsSelect';
+binsSelect.onchange = function(){
+  //  createQEDplotly(dataStore.QEDparentDiv, dataStore.QEDhistoName, dataStore.QEDtitle, Number(document.getElementById('QEDBinsSelect').value), false);
+  dataStore.QEDhistoName = dataStore.histoFileName.split(".")[0]+":"+document.getElementById('QEDSpectraSelect').value;
+  var key = dataStore.QEDhistoName+"-"+document.getElementById('QEDNormSelect').value+"-"+document.getElementById('QEDBinsSelect').value;
+  loadPlots(key);
+}
+document.getElementById('widget-qed-menu-Bin').appendChild(binsSelect);
+
+excludeSelect = document.createElement("select");
+excludeSelect.id = 'QEDexcludeSelect';
+excludeSelect.name = 'QEDexcludeSelect';
+excludeSelect.disabled = true;
+excludeSelect.onchange = function(){
+  dataStore.QEDhistoName = dataStore.histoFileName.split(".")[0]+":"+document.getElementById('QEDSpectraSelect').value;
+  var key = dataStore.QEDhistoName+"-"+document.getElementById('QEDNormSelect').value+"-"+document.getElementById('QEDBinsSelect').value;
+  loadPlots(key);
+}
+document.getElementById('widget-qed-menu-Exclude').appendChild(excludeSelect);
+
+
+
+// Add the list of spectra as the options of the select
+firstSelect = document.getElementById('QEDSpectraSelect');
+for(var i=0; i<dataStore.QEDanalysisSpectrumList.length; i++){
+  firstSelect.add( new Option(dataStore.QEDanalysisSpectrumList[i], dataStore.QEDanalysisSpectrumList[i]) );
+}
+// Add the list of spectra as the options of the select - with normalization
+secondSelect = document.getElementById('QEDNormSelect');
+// for(var i=0; i<dataStore.QEDanalysisSpectrumList.length; i++){
+//thisSelect.add( new Option(dataStore.QEDanalysisSpectrumList[i]+"_normalized", dataStore.QEDanalysisSpectrumList[i]+"_normalized") );
+secondSelect.add( new Option("No normalization (raw spectrum)", "raw") );
+secondSelect.add( new Option("Idealized geometry weighting factors", "idealized") );
+secondSelect.add( new Option("Individual hits weighting factors", "individual") );
+secondSelect.add( new Option("Coincidence hits weighting factors", "coincidence") );
+
+// }
+thirdSelect = document.getElementById('QEDBinsSelect');
+thirdSelect.add(new Option("1 degree", 1));
+for(var i=0; i<4; i++){
+  var testBin = 5*i + 5;
+  thirdSelect.add( new Option(testBin+" degrees", testBin));
+}
+
+// Add the options for the Exclude bins select
+fourthSelect = document.getElementById('QEDexcludeSelect');
+fourthSelect.add( new Option("Include all bins", 0) );
+fourthSelect.add( new Option("Exclude 5 degrees around 0, 180 and 360 degrees.", 1) );
+fourthSelect.value = 0;
+
+// Set the defaults to start
+defaultSelection = "QED_DCS_azimuth_0_180";
+firstSelect.value = defaultSelection; // default selection for initial draw
+secondSelect.value = "_raw"; // no normalization
+thirdSelect.value = 1;
+
+// Define the target div for the Plotly graph
+dataStore.QEDparentDiv = 'widget-qed-plotly-final'; // defined in analysisOverview.html file
+
+// Define the spectrum to be used for the data of this plot
+dataStore.QEDhistoName = dataStore.histoFileName.split(".")[0] + ":" + defaultSelection;
+
+// Define the title to be displayed at the top of the plot
+dataStore.QEDtitle = 'QED azimuthal';
+
+binWidth = Number(thirdSelect.value);
+
+// Initial draw on start up
+// Call the function that will create the Plotly graph with the information given
+//  createQEDplotly(dataStore.QEDparentDiv, dataStore.QEDhistoName, dataStore.QEDtitle, binWidth, false);
+processAllSpectra();
+}
+
+async function processAllSpectra(){
+  // Loop through all possible plots
+  console.log("generateAllPlots function start...");
+
+  normalizationOptions = ["raw", "idealized", "individual", "coincidence"];
+
+  for(var i=0; i<dataStore.QEDanalysisSpectrumList.length; i++){
+    dataStore.QEDhistoName = dataStore.histoFileName.split(".")[0] + ":" + dataStore.QEDanalysisSpectrumList[i];
+    document.getElementById('QEDSpectraSelect').value = dataStore.QEDanalysisSpectrumList[i];
+    for(var j=0; j<normalizationOptions.length; j++){
+      document.getElementById('QEDNormSelect').value = normalizationOptions[j];
+      for(var k=1; k<6; k++){
+        var testBin = getBinWidth(k);
+        document.getElementById('QEDBinsSelect').value = testBin;
+        console.log("generateAllPlots: "+i+", "+j+", "+k+", binWidth="+testBin);
+        //  console.log([dataStore.QEDparentDiv, dataStore.QEDhistoName, dataStore.QEDtitle, testBin]);
+        await createQEDplotly(dataStore.QEDparentDiv, dataStore.QEDhistoName, dataStore.QEDtitle, testBin, true);
+      }
+    }
+  }
+  console.log("generateAllPlots function finished");
+  console.log(dataStore);
+
+  // Return to the default starting plot and settings
+  document.getElementById('QEDSpectraSelect').value = "QED_DCS_azimuth_0_180";
+  document.getElementById('QEDNormSelect').value = normalizationOptions[0];
+  document.getElementById('QEDBinsSelect').value = 5;
+  //  createQEDplotly(dataStore.QEDparentDiv, dataStore.QEDhistoName, dataStore.QEDtitle, document.getElementById('QEDBinsSelect').value, false);
+  dataStore.QEDhistoName = dataStore.histoFileName.split(".")[0]+":"+document.getElementById('QEDSpectraSelect').value;
+  var key = dataStore.QEDhistoName+"-"+document.getElementById('QEDNormSelect').value+"-"+document.getElementById('QEDBinsSelect').value;
+  loadPlots(key);
+}
 
 // Function to create the formatting and data for the Plotly graph
-function createQEDplotly(targetDiv, dataKey, title, binWidth){
+function createQEDplotly(targetDiv, dataKey, title, binWidth, logResults){
 
   // re-create the specified histogram
   var applyNormalization = false;
@@ -188,6 +235,7 @@ function createQEDplotly(targetDiv, dataKey, title, binWidth){
   };
 
   // Is there a request for normalization?
+  normalizationMethod = "";
   if(document.getElementById('QEDNormSelect').value != "_raw"){
     applyNormalization = true;
     normalizationMethod = document.getElementById('QEDNormSelect').value;
@@ -195,7 +243,9 @@ function createQEDplotly(targetDiv, dataKey, title, binWidth){
 
   // Check that we have the data requested
   if(!dataStore.rawData[dataKey]){
-    document.getElementById('widget-qed-reportDiv').innerHTML = "Error: No data for histogram, <br>"+dataKey;
+    if(!logResults){
+      document.getElementById('widget-qed-reportDiv').innerHTML = "Error: No data for histogram, <br>"+dataKey;
+    }
     return;
   }
 
@@ -221,9 +271,6 @@ function createQEDplotly(targetDiv, dataKey, title, binWidth){
     dataBinned.push(dataRaw.slice(binWidth*i, binWidth*(i+1)).reduce((acc,current)=>acc+current,0));
   }
 
-  // Plot the histograms of raw data and raw weights
-  createBasicQEDBarchart('widget-qed-plotly-data', {"x":bins,"y":dataBinned}, "Raw data");
-
   // Define the errors as the sqrt of the data points
   var errorData=[];
   for(var i=0; i<bins.length; i++){
@@ -232,13 +279,25 @@ function createQEDplotly(targetDiv, dataKey, title, binWidth){
 
   // Apply Normalization here
   if(applyNormalization){
-    var data = performNormalization(bins, dataBinned, dataKey, normalizationMethod ,binWidth);
+    var result = performNormalization(bins, dataBinned, dataKey, normalizationMethod ,binWidth);
+    var data = result[0];
+    var errorData = result[1];
+    var weights = result[2];
     //  console.log(data); // print the data array to the console
+    //  console.log(errorData); // print the data array to the console
 
-    var errorData = calculateNormalizedUncertainties(dataBinned,errorData,data,dataKey,normalizationMethod,binWidth);
+    //var errorData = calculateNormalizedUncertainties(dataBinned,errorData,data,dataKey,normalizationMethod,binWidth);
+
   }else{
     var data = dataBinned;
-    document.getElementById('widget-qed-plotly-weights').innerHTML = "No weighting factors applied.";
+    var errorData=[]; var weights = [];
+    for(var i=0; i<data.length; i++){
+      errorData.push(parseFloat((Math.sqrt(data[i])).toFixed(1)));
+      weights.push(1);
+    }
+    if(!logResults){
+      document.getElementById('widget-qed-plotly-weights').innerHTML = "No weighting factors applied.";
+    }
   }
 
   // Cleanse the data, bins, weights and error arrays of any zero values
@@ -323,9 +382,9 @@ function createQEDplotly(targetDiv, dataKey, title, binWidth){
   // Calculate the theoretical curves
   theoryIndependentLineData = [];
   var intIndepentent = indenpentBAPhotons(thetaMin,thetaMax);
-  console.log("integral of independent = "+intIndepentent);
+  //console.log("integral of independent = "+intIndepentent);
   theoryIndependentEnhancement = intIndepentent/(thetaMax-thetaMin);
-  console.log("independent theoryEnhancement = " +theoryIndependentEnhancement);
+  //console.log("independent theoryEnhancement = " +theoryIndependentEnhancement);
   var offset = 1;
   var amplitude = offset * (1 - theoryIndependentEnhancement) / (1 + theoryIndependentEnhancement);
   for(var i=0; i<lineBins.length; i++){
@@ -333,20 +392,14 @@ function createQEDplotly(targetDiv, dataKey, title, binWidth){
   }
   theoryEntangledLineData = [];
   var intBA = entangledBAPhotons(thetaMin,thetaMax);
-  console.log("integral of BA = "+intBA);
+  //  console.log("integral of BA = "+intBA);
   theoryEntangledEnhancement = intBA/(thetaMax-thetaMin);
-  console.log("entangled theoryEnhancement = " +theoryEntangledEnhancement);
+  //  console.log("entangled theoryEnhancement = " +theoryEntangledEnhancement);
   offset = 1;
   amplitude = offset * (1 - theoryEntangledEnhancement) / (1 + theoryEntangledEnhancement);
   for(var i=0; i<lineBins.length; i++){
     theoryEntangledLineData[i] = amplitude*Math.cos(2.0*lineBins[i]*DegreesToRadians)+offset;
   }
-
-  // Report the fit parameters in the Div
-  document.getElementById('widget-qed-reportDiv').innerHTML = "Independent photons Enhancement factor ="+theoryIndependentEnhancement.toFixed(2);
-  document.getElementById('widget-qed-reportDiv').innerHTML += "<br>Entangled photons Enhancement factor ="+theoryEntangledEnhancement.toFixed(2);
-  document.getElementById('widget-qed-reportDiv').innerHTML += "<br>Fitted Enhancement factor, R="+enhancement+"&plusmn;"+enhancementUncert;
-  document.getElementById('widget-qed-reportDiv').innerHTML += "<br>Changed Reduced chi-square = "+reducedChiSq;
 
   // Package the data objects together for consumption by Plotly
   // scatter type plot with only datapoint markers shown
@@ -388,26 +441,97 @@ function createQEDplotly(targetDiv, dataKey, title, binWidth){
     mode: 'line'
   };
 
-  console.log(plotData);
+  //  console.log(plotData);
+
+  if(logResults){
+    // Do not plot, just quietly save the data to the global object
+    //dataStore.QEDplotData
+    var thisKey = dataKey + "-"+normalizationMethod+"-"+binWidth;
+    var object = {
+      bins: bins,
+      data: dataBinned,
+      weights: weights,
+      theoryIndependentEnhancement: theoryIndependentEnhancement.toFixed(2),
+      theoryEntangledEnhancement: theoryEntangledEnhancement.toFixed(2),
+      enhancement: enhancement,
+      enhancementUncert: enhancementUncert,
+      reducedChiSq: reducedChiSq,
+      azimuthalPlot:{
+        targetDiv: targetDiv,
+        layout: layout,
+        data: plotData,
+        options: {displayModeBar: false}
+      },
+      rawDataPlot:{
+        targetDiv:'widget-qed-plotly-data',
+        data:{"x":bins,"y":dataBinned},
+        title:"Raw data"
+      },
+      rawWeightsPlot:{
+        targetDiv:'widget-qed-plotly-weights',
+        data:{"x":bins,"y":weights},
+        title:"Raw weights"
+      }
+    };
+    dataStore.QEDplotData[thisKey] = object;
+  }else{
+    // Report the fit parameters in the Div
+    document.getElementById('widget-qed-reportDiv').innerHTML = "Independent photons Enhancement factor ="+theoryIndependentEnhancement.toFixed(2);
+    document.getElementById('widget-qed-reportDiv').innerHTML += "<br>Entangled photons Enhancement factor ="+theoryEntangledEnhancement.toFixed(2);
+    document.getElementById('widget-qed-reportDiv').innerHTML += "<br>Fitted Enhancement factor, R="+enhancement+"&plusmn;"+enhancementUncert;
+    document.getElementById('widget-qed-reportDiv').innerHTML += "<br>Changed Reduced chi-square = "+reducedChiSq;
+
+    // Plot the histograms of raw data and raw weights
+    createBasicQEDBarchart('widget-qed-plotly-data', {"x":bins,"y":dataBinned}, "Raw data");
+    createBasicQEDBarchart('widget-qed-plotly-weights', {"x":bins,"y":weights}, "Raw weights");
+
+    // Create the Plotly plot using the information defined above in this is function
+    Plotly.newPlot(targetDiv, plotData, layout, {displayModeBar: false});
+  }
+}
+
+function loadPlots(key){
+  // key is for the dataStore.QEDplotData object
+  thisPlot           = dataStore.QEDplotData[key];
+  thisAzimuthalPlot  = thisPlot.azimuthalPlot;
+  thisRawDataPlot    = thisPlot.rawDataPlot;
+  thisRawWeightsPlot = thisPlot.rawWeightsPlot;
+
+  // Report the fit parameters in the Div
+  document.getElementById('widget-qed-reportDiv').innerHTML = "Independent photons Enhancement factor ="+thisPlot.theoryIndependentEnhancement;
+  document.getElementById('widget-qed-reportDiv').innerHTML += "<br>Entangled photons Enhancement factor ="+thisPlot.theoryEntangledEnhancement;
+  document.getElementById('widget-qed-reportDiv').innerHTML += "<br>Fitted Enhancement factor, R="+thisPlot.enhancement+"&plusmn;"+thisPlot.enhancementUncert;
+  document.getElementById('widget-qed-reportDiv').innerHTML += "<br>Changed Reduced chi-square = "+thisPlot.reducedChiSq;
+
+  // Plot the histograms of raw data and raw weights
+  createBasicQEDBarchart(thisRawDataPlot.targetDiv, thisRawDataPlot.data, thisRawDataPlot.title);
+  createBasicQEDBarchart(thisRawWeightsPlot.targetDiv, thisRawWeightsPlot.data, thisRawWeightsPlot.title);
 
   // Create the Plotly plot using the information defined above in this is function
-  Plotly.newPlot(targetDiv, plotData, layout, {displayModeBar: false});
+  Plotly.newPlot(thisAzimuthalPlot.targetDiv, thisAzimuthalPlot.data, thisAzimuthalPlot.layout, thisAzimuthalPlot.options);
 }
 
 function performNormalization(bins,raw,dataKey,weightsMethod,binWidth){
   // Declare array variables
-  var normalized = [], weight = [], binnedWeights = [];
+  var normalized = [], uncertainties = [], weight = [], binnedWeights = [];
+
+  // Define the errors as the sqrt of the data points
+  var errorData=[];
+  for(var i=0; i<raw.length; i++){
+    errorData.push(parseFloat((Math.sqrt(raw[i])).toFixed(1)));
+  }
 
   // Build the weights key
-  weightsKey = dataKey.split(":")[1]+weightsMethod;
+  weightsKey = dataKey.split(":")[1]+"_"+weightsMethod;
 
   // Get the raw number of detector pairs distribution from the data store using the key provided
   var rawWeights = dataStore.QEDAzimuthalWeightingFactors[weightsKey];
 
-  if(typeof(rawWeights) == undefined){
+  if(typeof(rawWeights) == undefined || rawWeights == undefined){
     console.log("Problem with normalization request for "+weightsKey);
     document.getElementById('widget-qed-reportDiv').innerHTML = "Error: No normalization data for histogram, <br>"+weightsKey;
-    return(raw);
+    weight = new Array(raw.length).fill(1);
+    return([raw,errorData,weight]);
   }
 
   // Process the raw Weighting factors for the binning
@@ -433,6 +557,15 @@ function performNormalization(bins,raw,dataKey,weightsMethod,binWidth){
     }
   }
 
+  // Find the fractional uncertainty for the summed values
+  var dataFractionalError = Math.pow(Math.sqrt(dataSum)/dataSum,2)
+  var weightFractionalError = Math.pow(Math.sqrt(weightSum)/weightSum,2)
+
+  // Add the fractional errors in quadrature for each bin
+  for(var i=0; i<normalized.length; i++){
+    uncertainties[i] = normalized[i] * Math.sqrt( Math.pow(errorData[i]/raw[i],2) + Math.pow(Math.sqrt(binnedWeights[i])/binnedWeights[i],2) + dataFractionalError + weightFractionalError);
+  }
+
   /*
   // Apply offset to the data to align the baseline with 1
   var offset = 1 - ((normalized[0] + normalized[parseInt(normalized.length/2)] + normalized[normalized.length-1])/3);
@@ -441,11 +574,8 @@ function performNormalization(bins,raw,dataKey,weightsMethod,binWidth){
 }
 */
 
-// Plot the histograms of raw data and raw weights
-createBasicQEDBarchart('widget-qed-plotly-weights', {"x":bins,"y":weight}, "Raw weights");
-
 // Return the normalized data series
-return(normalized);
+return([normalized,uncertainties,weight]);
 }
 
 function calculateNormalizedUncertainties(data,errorData,normalized,dataKey,weightsKey,binWidth){
@@ -455,6 +585,12 @@ function calculateNormalizedUncertainties(data,errorData,normalized,dataKey,weig
   // Build the weights key
   weightsKey = dataKey.split(":")[1]+weightsKey;
   var rawWeights = dataStore.QEDAzimuthalWeightingFactors[weightsKey];
+
+  if(typeof(rawWeights) == undefined || rawWeights == undefined){
+    console.log("calculateNormalizedUncertainties: Problem with normalization request for "+weightsKey);
+    document.getElementById('widget-qed-reportDiv').innerHTML = "Error: No normalization data for histogram, <br>"+weightsKey;
+    return(errorData);
+  }
 
   // Process the raw Weighting factors for the binning
   for(var i=0; i<data.length; i++){
@@ -655,138 +791,144 @@ function azimuthal_DCS(pos1, qed1, ge1, pos2, qed2, ge2){
     if(retrievedData != null){
       // Copy the arrays to the Weighting Factor Object
       if(!dataStore.QEDAzimuthalWeightingFactors){
-        console.log("Create the dataStore.QEDAzimuthalWeightingFactors object for Coincidence"); dataStore.QEDAzimuthalWeightingFactors = {}; }
-        for(i=0; i<names.length; i++){
-          thisKey = names[i] + "_coincidence";
-          dataStore.QEDAzimuthalWeightingFactors[thisKey] = retrievedData[i];
-        }
-
-        console.log(dataStore);
-        console.log("Successfully retrieved Weighting Factors from localStorage!");
-        return;
+        console.log("Create the dataStore.QEDAzimuthalWeightingFactors object for Individual");
+        dataStore.QEDAzimuthalWeightingFactors = {};
+      }
+      for(i=0; i<names.length; i++){
+        thisKey = names[i] + "_individual";
+        dataStore.QEDAzimuthalWeightingFactors[thisKey] = retrievedData.COMP_QED_GE_weights_indiv[i];
+      }
+      for(i=0; i<names.length; i++){
+        thisKey = names[i] + "_coincidence";
+        dataStore.QEDAzimuthalWeightingFactors[thisKey] = retrievedData.COMP_QED_GE_weights_coinc[i];
       }
 
-      var grandTotalHits = 0;
-      for(var i=1; i<7; i++){
-        grandTotalHits += dataStore.detTypesData["QED0"+i].totalHits;
-        console.log("QED Weighting factor. Total QED0"+i+" counts is "+dataStore.detTypesData["QED0"+i].totalHits);
-      }
-      console.log("QED Weighting factor. Grand total counts is "+grandTotalHits);
-
-
-      document.getElementById('progressDiv').classList.remove('hidden');
-
-      // Update the progress bar
-      document.getElementById('analysisOverviewProgress').className = 'progress-bar progress-bar-success progress-bar-striped';
-      document.getElementById('analysisOverviewProgress').setAttribute('style', 'width:' + 20 + '%' );
-      document.getElementById('analysisOverviewProgress').innerHTML = 'Calculating QED weighting factors specific to this histogram file...';
-
-      // initialize fast acos lookup table
-      dataStore.ACOS_LUT_SIZE = 512;
-      dataStore.acosTable = new Float64Array(dataStore.ACOS_LUT_SIZE);
-
-      // Populate the table with precomputed values spanning from -1 to 1
-      for(let i = 0; i < dataStore.ACOS_LUT_SIZE; i++){
-        // Map index [0 to 511] to the range [-1.0 to 1.0]
-        const x = (i / (dataStore.ACOS_LUT_SIZE - 1)) * 2 - 1;
-        dataStore.acosTable[i] = Math.acos(x);
-      }
       console.log(dataStore);
+      console.log("Successfully retrieved Weighting Factors from localStorage!");
+      return;
+    }
 
-      // This histogram captures all coincidences with satisfy 180 degree scatters of 511keV gamma rays in this run
-      // We produce essentially an event-mixed spectrum by multiplying the values for each pixel which satisfy the 180 degree condition
-      // "COMP_QED_GE_weights"
-      console.log(dataStore);
-      weightingFactorKeys = ["COMP_QED_GE_weights_indiv","COMP_QED_GE_weights_coinc"];
-      weightingFactorNames = ["_individual","_coincidence"];
-      for(thisWeight=0; thisWeight<weightingFactorKeys.length; thisWeight++){
+    var grandTotalHits = 0;
+    for(var i=1; i<7; i++){
+      grandTotalHits += dataStore.detTypesData["QED0"+i].totalHits;
+      console.log("QED Weighting factor. Total QED0"+i+" counts is "+dataStore.detTypesData["QED0"+i].totalHits);
+    }
+    console.log("QED Weighting factor. Grand total counts is "+grandTotalHits);
 
-        //thisKey = dataStore.histoFileName.split(".")[0] + ":" + "COMP_QED_GE_weights_indiv";
-        //thisKey = dataStore.histoFileName.split(".")[0] + ":" + "COMP_QED_GE_weights_coinc";
-        thisKey = dataStore.histoFileName.split(".")[0] + ":" + weightingFactorKeys[thisWeight];
 
-        var weightsArray = [];
-        weightsArray = dataStore.rawData[thisKey].data2;
+    document.getElementById('progressDiv').classList.remove('hidden');
 
-        // Create the empty data arrays
-        weight_data = [];
-        weight_main = [];
-        for(var i=0; i<360; i++){
-          weight_main[i] = 0;
+    // Update the progress bar
+    document.getElementById('analysisOverviewProgress').className = 'progress-bar progress-bar-success progress-bar-striped';
+    document.getElementById('analysisOverviewProgress').setAttribute('style', 'width:' + 20 + '%' );
+    document.getElementById('analysisOverviewProgress').innerHTML = 'Calculating QED weighting factors specific to this histogram file...';
+
+    // initialize fast acos lookup table
+    dataStore.ACOS_LUT_SIZE = 512;
+    dataStore.acosTable = new Float64Array(dataStore.ACOS_LUT_SIZE);
+
+    // Populate the table with precomputed values spanning from -1 to 1
+    for(let i = 0; i < dataStore.ACOS_LUT_SIZE; i++){
+      // Map index [0 to 511] to the range [-1.0 to 1.0]
+      const x = (i / (dataStore.ACOS_LUT_SIZE - 1)) * 2 - 1;
+      dataStore.acosTable[i] = Math.acos(x);
+    }
+    console.log(dataStore);
+
+    // This histogram captures all coincidences with satisfy 180 degree scatters of 511keV gamma rays in this run
+    // We produce essentially an event-mixed spectrum by multiplying the values for each pixel which satisfy the 180 degree condition
+    // "COMP_QED_GE_weights"
+    console.log(dataStore);
+    weightingFactorKeys = ["COMP_QED_GE_weights_indiv","COMP_QED_GE_weights_coinc"];
+    weightingFactorNames = ["_individual","_coincidence"];
+    weight_data_for_storage = {};
+    for(thisWeight=0; thisWeight<weightingFactorKeys.length; thisWeight++){
+
+      //thisKey = dataStore.histoFileName.split(".")[0] + ":" + "COMP_QED_GE_weights_indiv";
+      //thisKey = dataStore.histoFileName.split(".")[0] + ":" + "COMP_QED_GE_weights_coinc";
+      thisKey = dataStore.histoFileName.split(".")[0] + ":" + weightingFactorKeys[thisWeight];
+
+      var weightsArray = [];
+      weightsArray = dataStore.rawData[thisKey].data2;
+
+      // Create the empty data arrays
+      weight_data = [];
+      weight_main = [];
+      for(var i=0; i<360; i++){
+        weight_main[i] = 0;
+      }
+      for(var i=0; i<names.length; i++){
+        weight_data.push(weight_main);
+      }
+
+      // Create total X projection so we can skip dead pixels faster
+      pixelTotals = [];
+      for(var j=0; j<weightsArray[0].length; j++){  // j is pixel number (pos[0-5]*1024)+[0-1024]
+        pixelTotals[j] = 0;
+        for(var i=0; i<weightsArray.length; i++){ // i is the ge number [0-63]
+          pixelTotals[j] += weightsArray[i][j];
         }
-        for(var i=0; i<names.length; i++){
-          weight_data.push(weight_main);
+      }
+
+      // Build the weighting factors
+      jLength = weightsArray[0].length;
+      iLength = weightsArray.length;
+      for(var j=0; j<jLength; j++){  // j is pixel number (pos[0-5]*1024)+[0-1024]
+        if(pixelTotals[j]==0){ continue; }
+        pos1=parseInt(j/1024)+1;
+        qed1=j%1024;
+
+        if(j%248 == 0){
+          qedProgress = ((((j/jLength)*80)*0.5)+20).toFixed(1);
+          await updateQEDprogress(qedProgress);
         }
 
-        // Create total X projection so we can skip dead pixels faster
-        pixelTotals = [];
-        for(var j=0; j<weightsArray[0].length; j++){  // j is pixel number (pos[0-5]*1024)+[0-1024]
-          pixelTotals[j] = 0;
-          for(var i=0; i<weightsArray.length; i++){ // i is the ge number [0-63]
-            pixelTotals[j] += weightsArray[i][j];
-          }
-        }
+        for(var i=0; i<iLength; i++){ // i is the ge number [0-63]
+          if(weightsArray[i][j] == 0){ continue; }
 
-        // Build the weighting factors
-        jLength = weightsArray[0].length;
-        iLength = weightsArray.length;
-        for(var j=0; j<jLength; j++){  // j is pixel number (pos[0-5]*1024)+[0-1024]
-          if(pixelTotals[j]==0){ continue; }
-          pos1=parseInt(j/1024)+1;
-          qed1=j%1024;
+          for(var jj=0; jj<jLength; jj++){  // jj is pixel number (pos[0-5]*1024)+[0-1024]
+            if(pixelTotals[jj]==0){ continue; }
+            pos2=parseInt(jj/1024)+1;
+            qed2=jj%1024;
+            var omega = angular_diff_QEDQED(pos1, qed1, pos2, qed2);
+            if(omega<170){ continue; }
+            for(var ii=0; ii<iLength; ii++){ // ii is the ge number [0-63]
+              if(weightsArray[ii][jj] == 0){ continue; }
 
-          if(j%248 == 0){
-            qedProgress = ((((j/jLength)*80)*0.5)+20).toFixed(1);
-            await updateQEDprogress(qedProgress);
-          }
+              ge1=i;
+              ge2=ii;
+              theta1 = scattering_angle_QEDGe(pos1, qed1, ge1);
+              theta2 = scattering_angle_QEDGe(pos2, qed2, ge2);
+              azimuthal = azimuthal_DCS(pos1, qed1, ge1, pos2, qed2, ge2);
 
-          for(var i=0; i<iLength; i++){ // i is the ge number [0-63]
-            if(weightsArray[i][j] == 0){ continue; }
+              if(parseInt(azimuthal)<0 || parseInt(azimuthal)>359){ continue; }
 
-            for(var jj=0; jj<jLength; jj++){  // jj is pixel number (pos[0-5]*1024)+[0-1024]
-              if(pixelTotals[jj]==0){ continue; }
-              pos2=parseInt(jj/1024)+1;
-              qed2=jj%1024;
-              var omega = angular_diff_QEDQED(pos1, qed1, pos2, qed2);
-              if(omega<170){ continue; }
-              for(var ii=0; ii<iLength; ii++){ // ii is the ge number [0-63]
-                if(weightsArray[ii][jj] == 0){ continue; }
-
-                ge1=i;
-                ge2=ii;
-                theta1 = scattering_angle_QEDGe(pos1, qed1, ge1);
-                theta2 = scattering_angle_QEDGe(pos2, qed2, ge2);
-                azimuthal = azimuthal_DCS(pos1, qed1, ge1, pos2, qed2, ge2);
-
-                if(parseInt(azimuthal)<0 || parseInt(azimuthal)>359){ continue; }
-
-                if(theta1>0 && theta1<180 && theta2>0 && theta2<180){
-                  weight_data[0][parseInt(azimuthal)] += weightsArray[ii][jj];
-                  weight_data[3][parseInt(azimuthal)] += weightsArray[ii][jj];
-                  if(theta1>10 && theta1<170 && theta2>10 && theta2<170){
-                    weight_data[4][parseInt(azimuthal)] += weightsArray[ii][jj];
-                    if(theta1>20 && theta1<160 && theta2>20 && theta2<160){
-                      weight_data[5][parseInt(azimuthal)] += weightsArray[ii][jj];
-                      if(theta1>30 && theta1<150 && theta2>30 && theta2<150){
-                        weight_data[6][parseInt(azimuthal)] += weightsArray[ii][jj];
-                        if(theta1>40 && theta1<140 && theta2>40 && theta2<140){
-                          weight_data[7][parseInt(azimuthal)] += weightsArray[ii][jj];
-                          if(theta1>50 && theta1<130 && theta2>50 && theta2<130){
-                            weight_data[8][parseInt(azimuthal)] += weightsArray[ii][jj];
-                            if(theta1>60 && theta1<120 && theta2>60 && theta2<120){
-                              weight_data[9][parseInt(azimuthal)] += weightsArray[ii][jj];
-                              if(theta1>70 && theta1<110 && theta2>70 && theta2<110){
-                                weight_data[1][parseInt(azimuthal)] += weightsArray[ii][jj];
-                                weight_data[10][parseInt(azimuthal)] += weightsArray[ii][jj];
-                                if(theta1>93 && theta1<103 && theta2>93 && theta2<103){
-                                  weight_data[2][parseInt(azimuthal)] += weightsArray[ii][jj];
-                                  weight_data[13][parseInt(azimuthal)] += weightsArray[ii][jj];
-                                }
-                                if(theta1>80 && theta1<100 && theta2>80 && theta2<100){
-                                  weight_data[11][parseInt(azimuthal)] += weightsArray[ii][jj];
-                                  if(theta1>85 && theta1<95 && theta2>85 && theta2<95){
-                                    weight_data[12][parseInt(azimuthal)] += weightsArray[ii][jj];
-                                  }
+              if(theta1>0 && theta1<180 && theta2>0 && theta2<180){
+                weight_data[0][parseInt(azimuthal)] += weightsArray[ii][jj];
+                weight_data[3][parseInt(azimuthal)] += weightsArray[ii][jj];
+                if(theta1>10 && theta1<170 && theta2>10 && theta2<170){
+                  weight_data[4][parseInt(azimuthal)] += weightsArray[ii][jj];
+                  if(theta1>20 && theta1<160 && theta2>20 && theta2<160){
+                    weight_data[5][parseInt(azimuthal)] += weightsArray[ii][jj];
+                    if(theta1>30 && theta1<150 && theta2>30 && theta2<150){
+                      weight_data[6][parseInt(azimuthal)] += weightsArray[ii][jj];
+                      if(theta1>40 && theta1<140 && theta2>40 && theta2<140){
+                        weight_data[7][parseInt(azimuthal)] += weightsArray[ii][jj];
+                        if(theta1>50 && theta1<130 && theta2>50 && theta2<130){
+                          weight_data[8][parseInt(azimuthal)] += weightsArray[ii][jj];
+                          if(theta1>60 && theta1<120 && theta2>60 && theta2<120){
+                            weight_data[9][parseInt(azimuthal)] += weightsArray[ii][jj];
+                            if(theta1>70 && theta1<110 && theta2>70 && theta2<110){
+                              weight_data[1][parseInt(azimuthal)] += weightsArray[ii][jj];
+                              weight_data[10][parseInt(azimuthal)] += weightsArray[ii][jj];
+                              if(theta1>93 && theta1<103 && theta2>93 && theta2<103){
+                                weight_data[2][parseInt(azimuthal)] += weightsArray[ii][jj];
+                                weight_data[13][parseInt(azimuthal)] += weightsArray[ii][jj];
+                              }
+                              if(theta1>80 && theta1<100 && theta2>80 && theta2<100){
+                                weight_data[11][parseInt(azimuthal)] += weightsArray[ii][jj];
+                                if(theta1>85 && theta1<95 && theta2>85 && theta2<95){
+                                  weight_data[12][parseInt(azimuthal)] += weightsArray[ii][jj];
                                 }
                               }
                             }
@@ -800,85 +942,87 @@ function azimuthal_DCS(pos1, qed1, ge1, pos2, qed2, ge2){
             }
           }
         }
+      }
 
-        // Copy the arrays to the Weighting Factor Object
-        if(!dataStore.QEDAzimuthalWeightingFactors){
-          console.log("Create the dataStore.QEDAzimuthalWeightingFactors object for "+weightingFactorNames[thisWeight]); dataStore.QEDAzimuthalWeightingFactors = {}; }
-          for(i=0; i<names.length; i++){
-            //thisKey = names[i] + "_coincidence";
-            thisKey = names[i] + weightingFactorNames[thisWeight];
-            dataStore.QEDAzimuthalWeightingFactors[thisKey] = weight_data[i];
-          }
-
-          console.log(dataStore);
-          console.log(weight_main);
-          console.log("End of Weighting Factors Building Loop for "+weightingFactorKeys[thisWeight]);
+      // Copy the arrays to the Weighting Factor Object
+      if(!dataStore.QEDAzimuthalWeightingFactors){
+        console.log("Create the dataStore.QEDAzimuthalWeightingFactors object for "+weightingFactorNames[thisWeight]); dataStore.QEDAzimuthalWeightingFactors = {}; }
+        for(i=0; i<names.length; i++){
+          //thisKey = names[i] + "_coincidence";
+          thisKey = names[i] + weightingFactorNames[thisWeight];
+          dataStore.QEDAzimuthalWeightingFactors[thisKey] = weight_data[i];
         }
 
-        // Save the weight_data to the localStorage for fast retrieval on next page load
-        var thisKey = dataStore.histoFileName.split(".")[0] + ":" + "weight_data";
-        localStorage.setItem(thisKey, JSON.stringify(weight_data));
-
-        document.getElementById('analysisOverviewProgress').setAttribute('style', 'width:' + 100 + '%' );
-        document.getElementById('analysisOverviewProgress').innerHTML = "Finished calculating QED weighting factors specific to this histogram file";
-        setTimeout(() => { document.getElementById("progressDiv").classList.add('hidden'); }, 5000);
-
+        console.log(dataStore);
+        console.log(weight_main);
+        console.log("End of Weighting Factors Building Loop for "+weightingFactorKeys[thisWeight]);
+        weight_data_for_storage[weightingFactorKeys[thisWeight]] = weight_data;
       }
 
-      function updateQEDprogress(qedProgress){
-        return new Promise((resolve) => {
-          setTimeout(() => {
+      // Save the weight_data to the localStorage for fast retrieval on next page load
+      var thisKey = dataStore.histoFileName.split(".")[0] + ":" + "weight_data";
+      localStorage.setItem(thisKey, JSON.stringify(weight_data_for_storage));
 
-            document.getElementById('analysisOverviewProgress').setAttribute('style', 'width:' + qedProgress + '%' );
-            document.getElementById('analysisOverviewProgress').innerHTML = 'Calculating QED weighting factors specific to this histogram file: '+qedProgress+ "% complete";
-            console.log('Calculating QED weighting factors specific to this histogram file: '+qedProgress+ "% complete");
+      document.getElementById('analysisOverviewProgress').setAttribute('style', 'width:' + 100 + '%' );
+      document.getElementById('analysisOverviewProgress').innerHTML = "Finished calculating QED weighting factors specific to this histogram file";
+      setTimeout(() => { document.getElementById("progressDiv").classList.add('hidden'); }, 5000);
 
-            resolve("resolved");
-          }, 5);
-        });
+    }
+
+    function updateQEDprogress(qedProgress){
+      return new Promise((resolve) => {
+        setTimeout(() => {
+
+          document.getElementById('analysisOverviewProgress').setAttribute('style', 'width:' + qedProgress + '%' );
+          document.getElementById('analysisOverviewProgress').innerHTML = 'Calculating QED weighting factors specific to this histogram file: '+qedProgress+ "% complete";
+          console.log('Calculating QED weighting factors specific to this histogram file: '+qedProgress+ "% complete");
+
+          resolve("resolved");
+        }, 5);
+      });
+    }
+
+    function indenpentBAPhotons(min,max){
+      if(min==null || min<-180){ min=-180; }
+      if(max==null || max>180){ max=180; }
+      if(max<min){ min=max; max=180; }
+      // Independent polarised gammas (taken from Bohm & Aharonov)
+      var gamma_f = [];
+      var polarised_f = [];
+      var integral = 0;
+      var i=0;
+      for(var x=min; x<max; x++){
+        gamma_f[i] = 2 - Math.cos(Math.abs(x)*DegreesToRadians)+1/(2-Math.cos(Math.abs(x)*DegreesToRadians));
+
+        //  "polarised_f",
+        polarised_f[i] = (2*Math.pow(gamma_f[i],2) - 4*gamma_f[i]*Math.pow(Math.sin(Math.abs(x)*DegreesToRadians),2) + 3*Math.pow(Math.sin(Math.abs(x)*DegreesToRadians),4)) / (2*Math.pow(gamma_f[i],2) - 4*gamma_f[i]*Math.pow(Math.sin(Math.abs(x)*DegreesToRadians),2) + Math.pow(Math.sin(Math.abs(x)*DegreesToRadians),4));
+        integral += polarised_f[i];
+        i++;
       }
+      //  console.log(polarised_f);
+      return(integral);
+    }
 
-      function indenpentBAPhotons(min,max){
-        if(min==null || min<-180){ min=-180; }
-        if(max==null || max>180){ max=180; }
-        if(max<min){ min=max; max=180; }
-        // Independent polarised gammas (taken from Bohm & Aharonov)
-        var gamma_f = [];
-        var polarised_f = [];
-        var integral = 0;
-        var i=0;
-        for(var x=min; x<max; x++){
-          gamma_f[i] = 2 - Math.cos(Math.abs(x)*DegreesToRadians)+1/(2-Math.cos(Math.abs(x)*DegreesToRadians));
+    function entangledBAPhotons(min,max){
+      if(min==null || min<-180){ min=-180; }
+      if(max==null || max>180){ max=180; }
+      if(max<min){ min=max; max=180; }
+      // Bohm & Aharonov Entanglement
+      var gamma_f = [];
+      var entScatProbPara_f = [];
+      var entScatProbPerp_f = [];
+      var entangled_BA_f =[];
+      var integral = 0;
+      var i=0;
+      for(var x=min; x<max; x++){
+        gamma_f[i] = 2 - Math.cos(Math.abs(x)*DegreesToRadians)+1/(2-Math.cos(Math.abs(x)*DegreesToRadians));
 
-          //  "polarised_f",
-          polarised_f[i] = (2*Math.pow(gamma_f[i],2) - 4*gamma_f[i]*Math.pow(Math.sin(Math.abs(x)*DegreesToRadians),2) + 3*Math.pow(Math.sin(Math.abs(x)*DegreesToRadians),4)) / (2*Math.pow(gamma_f[i],2) - 4*gamma_f[i]*Math.pow(Math.sin(Math.abs(x)*DegreesToRadians),2) + Math.pow(Math.sin(Math.abs(x)*DegreesToRadians),4));
-          integral += polarised_f[i];
-          i++;
-        }
-        console.log(polarised_f);
-        return(integral);
+        entScatProbPara_f[i] = (2*gamma_f[i]*(gamma_f[i]-2*Math.pow(Math.sin(Math.abs(x)*DegreesToRadians),2)));
+        entScatProbPerp_f[i] = (Math.pow(gamma_f[i]-2*Math.pow(Math.sin(x*DegreesToRadians),2),2)+Math.pow(gamma_f[i],2));
+        entangled_BA_f[i] = entScatProbPerp_f[i]/entScatProbPara_f[i];
+        integral += entangled_BA_f[i];
+        i++;
       }
-
-      function entangledBAPhotons(min,max){
-        if(min==null || min<-180){ min=-180; }
-        if(max==null || max>180){ max=180; }
-        if(max<min){ min=max; max=180; }
-        // Bohm & Aharonov Entanglement
-        var gamma_f = [];
-        var entScatProbPara_f = [];
-        var entScatProbPerp_f = [];
-        var entangled_BA_f =[];
-        var integral = 0;
-        var i=0;
-        for(var x=min; x<max; x++){
-          gamma_f[i] = 2 - Math.cos(Math.abs(x)*DegreesToRadians)+1/(2-Math.cos(Math.abs(x)*DegreesToRadians));
-
-          entScatProbPara_f[i] = (2*gamma_f[i]*(gamma_f[i]-2*Math.pow(Math.sin(Math.abs(x)*DegreesToRadians),2)));
-          entScatProbPerp_f[i] = (Math.pow(gamma_f[i]-2*Math.pow(Math.sin(x*DegreesToRadians),2),2)+Math.pow(gamma_f[i],2));
-          entangled_BA_f[i] = entScatProbPerp_f[i]/entScatProbPara_f[i];
-          integral += entangled_BA_f[i];
-          i++;
-        }
-        console.log(entangled_BA_f);
-        return(integral);
-      }
+      //  console.log(entangled_BA_f);
+      return(integral);
+    }
