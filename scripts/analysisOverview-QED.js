@@ -204,6 +204,51 @@ async function processAllSpectra(){
   dataStore.QEDhistoName = dataStore.histoFileName.split(".")[0]+":"+document.getElementById('QEDSpectraSelect').value;
   var key = dataStore.QEDhistoName+"-"+document.getElementById('QEDNormSelect').value+"-"+document.getElementById('QEDBinsSelect').value;
   loadPlots(key);
+  processDataForEvolutionPlot();
+}
+
+function processDataForEvolutionPlot(){
+
+  if(!dataStore.QEDevolutionPlotData){
+    dataStore.QEDevolutionPlotData = {};
+  }
+  var normalizationOptions = ["raw", "idealized", "individual", "coincidence"];
+  var binningOptions = [1,5,10,15,20];
+  var norm, binning;
+  var key = "";
+  var bins = ["0-180","10-170","20-160","30-150",
+  "40-140","50-130","60-120","70-110","80-100"];
+  var enhancementData = [];
+  var enhancementDataUnc = [];
+  var theoryIndependentEnhancement = [];
+  var theoryEntangledEnhancement = [];
+  for(var j=0; j<normalizationOptions.length; j++){
+    norm = normalizationOptions[j];
+    for(var k=0; k<binningOptions.length; k++){
+      binning = binningOptions[k];
+      for(var i=3; i<12; i++){
+        key = dataStore.histoFileName.split(".")[0]+":"+dataStore.QEDanalysisSpectrumList[i]+"-"+norm+"-"+binning;
+        enhancementData.push(Number(dataStore.QEDplotData[key].enhancement));
+        enhancementDataUnc.push(Number(dataStore.QEDplotData[key].enhancementUncert));
+        theoryIndependentEnhancement.push(Number(dataStore.QEDplotData[key].theoryIndependentEnhancement));
+        theoryEntangledEnhancement.push(Number(dataStore.QEDplotData[key].theoryEntangledEnhancement));
+      }
+      // Save the data for plotting later
+      dataStore.QEDevolutionPlotData[norm+"-"+binning] = {
+        bins:bins,
+        enhancementData:enhancementData,
+        enhancementDataUnc:enhancementDataUnc,
+        theoryIndependentEnhancement:theoryIndependentEnhancement,
+        theoryEntangledEnhancement:theoryEntangledEnhancement
+      };
+      // Zero the arrays
+      enhancementData = [];
+      enhancementDataUnc = [];
+      theoryIndependentEnhancement = [];
+      theoryEntangledEnhancement = [];
+    }
+  }
+
 }
 
 // Function to create the formatting and data for the Plotly graph
@@ -507,8 +552,55 @@ function loadPlots(key){
   createBasicQEDBarchart(thisRawDataPlot.targetDiv, thisRawDataPlot.data, thisRawDataPlot.title);
   createBasicQEDBarchart(thisRawWeightsPlot.targetDiv, thisRawWeightsPlot.data, thisRawWeightsPlot.title);
 
-  // Create the Plotly plot using the information defined above in this is function
+  // Create the main Plotly plot using the information defined above in this is function
   Plotly.newPlot(thisAzimuthalPlot.targetDiv, thisAzimuthalPlot.data, thisAzimuthalPlot.layout, thisAzimuthalPlot.options);
+
+  if(!key.includes("azimuth2")){ return; }
+  // Create the Plotly evolution plot
+  var evoKey = document.getElementById('QEDNormSelect').value+"-"+document.getElementById('QEDBinsSelect').value;
+  if(!dataStore.QEDevolutionPlotData[evoKey]){ return; }
+  var targetDiv = 'widget-qed-plotly-evolution';
+  var layout = {
+    height: 500, // height in pixels
+    width: 500,
+    autosize: true,
+    margin:{ t:40,r:50,b:100,l:50,pad:4},
+    title: 'Evolution of R as function of theta restriction',
+    plot_bgcolor: "#222222",
+    paper_bgcolor: "#222222",
+    //range: [-180, 180],
+    showlegend: true,
+    legend: {
+      orientation: 'h', // 'h' switches it to a horizontal row
+      //y: -0.2,          // Pushes it below the x-axis
+      x: 0.35,           // Left of horizontal center
+      xanchor: 'center'
+    },
+    font: {
+      color: '#F5F5F5' // Sets color for ALL text elements
+    }
+  };
+  var plotData =[
+    { // Line of data R
+      x: dataStore.QEDevolutionPlotData[evoKey].bins,
+      y: dataStore.QEDevolutionPlotData[evoKey].enhancementData,
+      name: "Experimental R",
+      mode: 'line'
+    },
+    { // Line of theory, independent photons
+      x: dataStore.QEDevolutionPlotData[evoKey].bins,
+      y: dataStore.QEDevolutionPlotData[evoKey].theoryIndependentEnhancement,
+      name: "Theory, independent photons",
+      mode: 'line'
+    },
+    { // Line of theory, entangled photons
+      x: dataStore.QEDevolutionPlotData[evoKey].bins,
+      y: dataStore.QEDevolutionPlotData[evoKey].theoryEntangledEnhancement,
+      name: "Theory, entangled photons",
+      mode: 'line'
+    }
+  ];
+  Plotly.newPlot(targetDiv, plotData, layout, {displayModeBar: false});
 }
 
 function performNormalization(bins,raw,dataKey,weightsMethod,binWidth){
