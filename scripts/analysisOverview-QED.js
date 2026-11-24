@@ -300,9 +300,12 @@ function createQEDplotly(targetDiv, dataKey, title, binWidth, logResults){
   // Define the data and labels for the x axis
   var bins = [];   // Central value of each x bin
   var labels = []; // Labels defined here
-  for(var i=-180; i<180; i+=binWidth){
+var minBin = -180;
+var maxBin = 180;
+const numBins = (maxBin - minBin) / binWidth;
+  for(var i=0; i<numBins; i++){
     //  if(excludeAngles && (i<-175 || (i>-5 && i<5) || i>175)){ continue; } // Do not generate the bins for the excluded angles
-    bins.push(i);
+    bins.push(minBin + (i * binWidth) + (binWidth / 2));
   }
 
   // Define the data for the y axis
@@ -491,10 +494,11 @@ function createQEDplotly(targetDiv, dataKey, title, binWidth, logResults){
   if(logResults){
     // Do not plot, just quietly save the data to the global object
     //dataStore.QEDplotData
+
     var thisKey = dataKey + "-"+normalizationMethod+"-"+binWidth;
     var object = {
       bins: bins,
-      data: dataBinned,
+      data: data,
       weights: weights,
       theoryIndependentEnhancement: theoryIndependentEnhancement.toFixed(2),
       theoryEntangledEnhancement: theoryEntangledEnhancement.toFixed(2),
