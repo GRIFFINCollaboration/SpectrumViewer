@@ -229,9 +229,17 @@ function setupDataStore(){
 
   // QED spectra
   dataStore.QEDanalysisSpectrumList = [
-    "QED_DCS_azimuth_0_180",
-    "QED_DCS_azimuth_70_110",
-    "QED_DCS_azimuth_93_103"
+    "QED_DCS_azimuth_0_180"
+  , "QED_DCS_azimuth_10_170"
+  , "QED_DCS_azimuth_20_160"
+  , "QED_DCS_azimuth_30_150"
+  , "QED_DCS_azimuth_40_140"
+  , "QED_DCS_azimuth_50_130"
+  , "QED_DCS_azimuth_60_120"
+  , "QED_DCS_azimuth_70_110"
+  , "QED_DCS_azimuth_80_100"
+  , "QED_DCS_azimuth_85_95"
+  , "QED_DCS_azimuth_93_103"
     , "QED_DCS_azimuth2_0_180"
     , "QED_DCS_azimuth2_10_170"
     , "QED_DCS_azimuth2_20_160"

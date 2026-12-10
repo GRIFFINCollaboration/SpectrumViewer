@@ -5138,3 +5138,164 @@ function interQuartileRange(originalData){
 
   return(results);
 }
+
+function fitQEDCosineAndCalculateR(bins, data, errors, scaleByReducedChi2) {
+  const N = bins.length;
+  const PI_OVER_180 = Math.PI / 180;
+
+  // 1. Accumulate weighted sums for (X^T * W * X) and (X^T * W * y), where w_i = 1 / sigma_i^2
+  const x = new Array(N);
+  const y = data;
+  let sumW = 0;
+  let sumWX = 0;
+  let sumWX2 = 0;
+  let sumWY = 0;
+  let sumWXY = 0;
+
+  for (let i = 0; i < N; i++) {
+    x[i] = Math.cos(2.0 * bins[i] * PI_OVER_180);
+    const w = 1.0 / (errors[i] * errors[i]);
+
+    sumW += w;
+    sumWX += w * x[i];
+    sumWX2 += w * x[i] * x[i];
+    sumWY += w * y[i];
+    sumWXY += w * x[i] * y[i];
+  }
+
+  // 2. Invert the 2x2 Fisher Information Matrix: (X^T * W * X) = [[sumW, sumWX], [sumWX, sumWX2]]
+  // In WLS, this inverse IS the parameter covariance matrix C = (X^T * W * X)^(-1)
+  const det = sumW * sumWX2 - sumWX * sumWX;
+  const covMatrix = [
+    [sumWX2 / det, -sumWX / det],
+    [-sumWX / det, sumW / det]
+  ];
+
+  // 3. Calculate best-fit parameters: p = C * (X^T * W * y)
+  const p0 = covMatrix[0][0] * sumWY + covMatrix[0][1] * sumWXY;
+  const p1 = covMatrix[1][0] * sumWY + covMatrix[1][1] * sumWXY;
+
+  // 4. Calculate best-fit curve and Chi-Squared (goodness of fit)
+  const bestFit = new Array(N);
+  let chi2 = 0;
+  for (let i = 0; i < N; i++) {
+    bestFit[i] = p1 * x[i] + p0;
+    const pull = (y[i] - bestFit[i]) / errors[i];
+    chi2 += pull * pull;
+  }
+  const ndf = N - 2; // Degrees of freedom
+  const reducedChi2 = chi2 / ndf;
+
+  // Optional: scale covariance by reduced chi-squared if input errors are relative/underestimated
+  if (scaleByReducedChi2) {
+    covMatrix[0][0] *= reducedChi2;
+    covMatrix[0][1] *= reducedChi2;
+    covMatrix[1][0] *= reducedChi2;
+    covMatrix[1][1] *= reducedChi2;
+  }
+
+  // 5. Compute R and propagate uncertainty via Jacobian: sigma_R^2 = J * C * J^T
+  const denom = p0 + p1;
+  const R = (p0 - p1) / denom;
+
+  const dR_dp0 = (2 * p1) / (denom * denom);
+  const dR_dp1 = (-2 * p0) / (denom * denom);
+
+  const varianceR =
+    dR_dp0 * (covMatrix[0][0] * dR_dp0 + covMatrix[0][1] * dR_dp1) +
+    dR_dp1 * (covMatrix[1][0] * dR_dp0 + covMatrix[1][1] * dR_dp1);
+
+  const sigmaR = Math.sqrt(varianceR);
+
+  return {
+    params: [p0, p1],
+    paramErrors: [Math.sqrt(covMatrix[0][0]), Math.sqrt(covMatrix[1][1])],
+    covMatrix,
+    bestFit,
+    chi2,
+    ndf,
+    reducedChi2,
+    R,
+    sigmaR
+  };
+}
+
+// Double-Compton scattering correlations as studied by Pryce & Ward (1947), using entangelemtn comaprisons discussed by Bohm & Aharonov (1957)
+// Here we integrate over the full range of theta1 and theta2
+function calculateRfromIntegrationOfThetas(
+    t1min, t1max,
+    t2min, t2max,
+    energy1 = 511,
+    energy2 = 511,
+    steps = 300
+) {
+    const electronMass = 510.999; // keV
+
+    if (![t1min, t1max, t2min, t2max, energy1, energy2, steps].every(Number.isFinite)) {
+        throw new TypeError("All arguments must be finite numbers.");
+    }
+    if (t1min < 0 || t1max > 180 || t2min < 0 || t2max > 180 ||
+        t1min >= t1max || t2min >= t2max) {
+        throw new RangeError("Angle ranges must satisfy 0 <= min < max <= 180 degrees.");
+    }
+    if (energy1 <= 0 || energy2 <= 0) {
+        throw new RangeError("Photon energies must be positive (keV).");
+    }
+    if (!Number.isInteger(steps) || steps < 1) {
+        throw new RangeError("steps must be a positive integer.");
+    }
+
+    function photon(thetaDeg, energy) {
+        const theta = thetaDeg * Math.PI / 180;
+        const c = Math.cos(theta);
+        const sin2 = Math.sin(theta) ** 2;
+
+        // Compton scattered/incident photon energy ratio
+        const epsilon =
+            1 / (1 + (energy / electronMass) * (1 - c));
+
+        // Klein–Nishina angular factor and linear-polarization analysing power
+        const D = epsilon + 1 / epsilon - sin2;
+        const alpha = sin2 / D;
+
+        // Includes the polar solid-angle Jacobian sin(theta)
+        const weight = epsilon ** 2 * D * Math.sin(theta);
+
+        return { alpha, weight };
+    }
+
+    const d1 = (t1max - t1min) / steps;
+    const d2 = (t2max - t2min) / steps;
+
+    let Nperp = 0;
+    let Nparallel = 0;
+
+    // Midpoint integration over theta1 and theta2
+    for (let i = 0; i < steps; i++) {
+        const theta1 = t1min + (i + 0.5) * d1;
+        const p1 = photon(theta1, energy1);
+
+        for (let j = 0; j < steps; j++) {
+            const theta2 = t2min + (j + 0.5) * d2;
+            const p2 = photon(theta2, energy2);
+
+            const w = p1.weight * p2.weight;
+            const a = p1.alpha * p2.alpha;
+
+            // Ideal entangled-state model:
+            // perpendicular planes: Delta-phi = 90 degrees
+            // parallel planes:      Delta-phi = 0 degrees
+            Nperp += w * (1 + a);
+            Nparallel += w * (1 - a);
+        }
+    }
+
+    Nperp *= d1 * d2;
+    Nparallel *= d1 * d2;
+
+    if (Nparallel === 0) {
+        throw new Error("Parallel integrated probability is zero; R is undefined.");
+    }
+
+    return Nperp / Nparallel;
+}
