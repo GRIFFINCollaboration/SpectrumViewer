@@ -1083,6 +1083,8 @@ function azimuthal_DCS(pos1, qed1, ge1, pos2, qed2, ge2){
           pixelTotals[j] += weightsArray[i][j];
         }
       }
+      console.log("pixelTotals for "+weightingFactorKeys[thisWeight]+":");
+      console.log(pixelTotals);
 
       // Build the weighting factors
       jLength = weightsArray[0].length;
@@ -1103,10 +1105,12 @@ function azimuthal_DCS(pos1, qed1, ge1, pos2, qed2, ge2){
           for(var jj=0; jj<jLength; jj++){  // jj is pixel number (pos[0-5]*1024)+[0-1024]
             if(pixelTotals[jj]==0){ continue; }
             pos2=parseInt(jj/1024)+1;
+            if(pos1==pos2){ continue; } // Avoid same DSSD
             qed2=jj%1024;
             var omega = angular_diff_QEDQED(pos1, qed1, pos2, qed2);
             if(omega<170){ continue; }
             for(var ii=0; ii<iLength; ii++){ // ii is the ge number [0-63]
+              if(i==ii){ continue; } // Avoid same Ge
               if(weightsArray[ii][jj] == 0){ continue; }
 
               ge1=i;
