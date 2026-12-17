@@ -944,7 +944,7 @@ function launchPeakFittingProcess(){
       document.getElementById('plotList'+keys[i]).onclick = function(){ dataStore._plotListLite.exclusivePlot(this.id.split('plotList')[1], dataStore.viewers[dataStore.plots[0]]); }
     }
 
-
+    // For QED we report the roughGainMatchParameters instead of a fit result
     if(dataStore.detectorType == "QED" && (dataStore.sourceType == "22Na" || dataStore.sourceType == "137Cs" || dataStore.sourceType == "152Eu")){
       var keys = Object.keys(dataStore.roughGainMatchParameters);
       var totalString = "";

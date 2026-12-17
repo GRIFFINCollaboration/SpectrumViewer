@@ -40,7 +40,7 @@ function setupDataStore(){
   dataStore.Config = {};                  // Place to store the Calibrations from the config file. Used for building Cal files etc.
 
   // histoChoiceBar
-  dataStore.histoChoiceBarContents = ['60Co'];  // Array defining the contents of the histoChoiceBar user input. Used in setupHistoListSelect()
+  dataStore.histoChoiceBarContents = ['High-rate'];  // Array defining the contents of the histoChoiceBar user input. Used in setupHistoListSelect()
 
   // Get the analyzer Server and ODB host names from the URL
   GetURLArguments();
@@ -73,8 +73,8 @@ function setupDataStore(){
 
   // Final results
   dataStore.THESEcalibrations = [];  // Array of objects to store together the cailbration data and results. 'detectorName':{ 'x'(pulseHeight centroids):[],'y'(literature energy):[],'residual':[],'fit':[quad,gain,offset,reduced-chi-squared],
-                                     //                                                                                       'pileupk1':[1 0 0 0 0 0 0], 'pileupk2':[1 0 0 0 0 0 0], 'pileupE1':[0 0 0 0 0 0 0],
-                                     //                                                                                       'crosstalk0:[0,1,0,0,0,0,0]', 'crosstalk1:[0,1,0,0,0,0,0]', 'crosstalk2:[0,1,0,0,0,0,0]'}
+  //                                                                                       'pileupk1':[1 0 0 0 0 0 0], 'pileupk2':[1 0 0 0 0 0 0], 'pileupE1':[0 0 0 0 0 0 0],
+  //                                                                                       'crosstalk0:[0,1,0,0,0,0,0]', 'crosstalk1:[0,1,0,0,0,0,0]', 'crosstalk2:[0,1,0,0,0,0,0]'}
 
   //custom element config
   dataStore.dataType = 'Singles';                                         //mode of operation: Singles or Addback.
@@ -144,22 +144,22 @@ function setupDataStore(){
       "Crosstalk_Blue_E_vs_dt_Ge03","Crosstalk_Green_E_vs_dt_Ge03","Crosstalk_Red_E_vs_dt_Ge03"
     ],
     "spectrumListGates" : [
-                           ["y",160,200],
-                           ["y",200,240],
-                           ["y",240,280],
-                           ["y",280,320],
-                           ["y",320,360],
-                           ["y",360,400],
-                           ["y",400,440],
-                           ["y",440,480],
-                           ["y",480,520],
-                           ["y",520,560],
-                           ["y",560,600],
-                           ["y",600,640],
-                           ["y",640,680],
-                           ["y",680,720],
-                           ["y",720,760],
-                           ["y",760,800]
+      ["y",160,200],
+      ["y",200,240],
+      ["y",240,280],
+      ["y",280,320],
+      ["y",320,360],
+      ["y",360,400],
+      ["y",400,440],
+      ["y",440,480],
+      ["y",480,520],
+      ["y",520,560],
+      ["y",560,600],
+      ["y",600,640],
+      ["y",640,680],
+      ["y",680,720],
+      ["y",720,760],
+      ["y",760,800]
     ],
     "spectrumListProjectionsPeaks" : {
       "All":[73]
@@ -253,22 +253,22 @@ function setupDataStore(){
       "Crosstalk_Blue_E_vs_dt_Ge63","Crosstalk_Green_E_vs_dt_Ge63","Crosstalk_Red_E_vs_dt_Ge63"
     ],
     "spectrumListGates" : [
-                           ["y",160,200],
-                           ["y",200,240],
-                           ["y",240,280],
-                           ["y",280,320],
-                           ["y",320,360],
-                           ["y",360,400],
-                           ["y",400,440],
-                           ["y",440,480],
-                           ["y",480,520],
-                           ["y",520,560],
-                           ["y",560,600],
-                           ["y",600,640],
-                           ["y",640,680],
-                           ["y",680,720],
-                           ["y",720,760],
-                           ["y",760,800]
+      ["y",160,200],
+      ["y",200,240],
+      ["y",240,280],
+      ["y",280,320],
+      ["y",320,360],
+      ["y",360,400],
+      ["y",400,440],
+      ["y",440,480],
+      ["y",480,520],
+      ["y",520,560],
+      ["y",560,600],
+      ["y",600,640],
+      ["y",640,680],
+      ["y",680,720],
+      ["y",720,760],
+      ["y",760,800]
     ],
     "spectrumListProjectionsPeaks" : {
       "All":[73]
@@ -328,7 +328,7 @@ function launchPeakFittingProcess(){
   //thisScript = dataStore.peakFitterScriptTemplate["crosstalkClover1Only"];
 
   // Get the user input on histogramFileNames
-  thisScript.histogramFileNames.push(document.getElementById('HistoListSelect60Co').value);
+  thisScript.histogramFileNames.push(document.getElementById('HistoListSelectHigh-rate').value);
 
   // Setup the peak-fitting script from the template
   receiveScript(JSON.stringify(thisScript));
@@ -410,34 +410,34 @@ function launchPeakFittingProcess(){
 
   function fetchCallback(){
 
-        // change information message
-        document.getElementById('fetchingMessage').classList.add('hidden');
-        document.getElementById('projectionsMessage').classList.remove('hidden');
+    // change information message
+    document.getElementById('fetchingMessage').classList.add('hidden');
+    document.getElementById('projectionsMessage').classList.remove('hidden');
 
-        // Set the current task to keep track of our progress
-        dataStore.currentTask = 'Projections';
+    // Set the current task to keep track of our progress
+    dataStore.currentTask = 'Projections';
 
-        // Create projectionsList for the input of the function projectAllMatrices(projectionsList)
-        // projectionsList is an array of objects.
-        // Each object contains the "matrixName" which is a valid key for the dataStore.matrix array.
-        // Each object also contains the "gateDetails" which is an array of gates specific to that 2d spectrum.
-        // Format for gates: 'matrixname': [[axis,gateMin,gateMax,BG1SF,BG1Min,BG1Max,BG2SF,BG2Min,BG2Max], [], ...]
-        // Where BG1SF is the Scaling Factor for a projection between bins BG1Min and BG1Max which will be subtracted from the main Gate projection between bins gateMin and gateMax onto the 'axis' axis.
-        var projectionsList = [];
-        var histoName = dataStore.histoFileName.split(".")[0];
-        for(var i=0; i<dataStore.spectrumList2d.length; i++){
-          for(var j=0; j<dataStore.spectrumListGates[dataStore.spectrumList2d[i]].length; j++){
-            projectionsList.push(
-              {
-                "matrixName": histoName  + ":" + dataStore.spectrumList2d[i],
-                "gateDetails": dataStore.spectrumListGates[dataStore.spectrumList2d[i]][j]
-              });
-            }
-          }
+    // Create projectionsList for the input of the function projectAllMatrices(projectionsList)
+    // projectionsList is an array of objects.
+    // Each object contains the "matrixName" which is a valid key for the dataStore.matrix array.
+    // Each object also contains the "gateDetails" which is an array of gates specific to that 2d spectrum.
+    // Format for gates: 'matrixname': [[axis,gateMin,gateMax,BG1SF,BG1Min,BG1Max,BG2SF,BG2Min,BG2Max], [], ...]
+    // Where BG1SF is the Scaling Factor for a projection between bins BG1Min and BG1Max which will be subtracted from the main Gate projection between bins gateMin and gateMax onto the 'axis' axis.
+    var projectionsList = [];
+    var histoName = dataStore.histoFileName.split(".")[0];
+    for(var i=0; i<dataStore.spectrumList2d.length; i++){
+      for(var j=0; j<dataStore.spectrumListGates[dataStore.spectrumList2d[i]].length; j++){
+        projectionsList.push(
+          {
+            "matrixName": histoName  + ":" + dataStore.spectrumList2d[i],
+            "gateDetails": dataStore.spectrumListGates[dataStore.spectrumList2d[i]][j]
+          });
+        }
+      }
 
-          // Make the projections needed from each matrix
-          projectAllMatrices(projectionsList,true,histoName);
-  }
+      // Make the projections needed from each matrix
+      projectAllMatrices(projectionsList,true,histoName);
+    }
 
     function projectionsCallback(){
 
@@ -650,6 +650,13 @@ function launchPeakFittingProcess(){
           var nonCrosstalkEnergy = dataStore.fitResults[thisHistoName+":"+matrixString[thisMatrixIndex]+thisProjectionString][0][1]+0.01;
           console.log("Energy of nonCrosstalk peak for "+GeName+", "+thisColor+" is "+nonCrosstalkEnergy);
 
+          // Determine which source this is to select the correct full energy of the crosstalk inducing peak
+          // Cross-talk inducing energy is 1332.492 keV for 60Co source
+          // Cross-talk inducing energy is 1408.013 keV for 152Eu source
+          //  var yValue = parseFloat(nonCrosstalkEnergy-dataStore.fitResults[thisKey][0][1]) / 1332.492;
+          const fullEnergy = parseFloat(document.querySelector('input[name="sourceRadios"]:checked')?.value);
+          console.log("Full Energy is "+fullEnergy+" keV");
+
           // Loop over projection values
           for(var thisProjectionValue=760; thisProjectionValue>150; thisProjectionValue-=40){
 
@@ -668,37 +675,41 @@ function launchPeakFittingProcess(){
               continue;
             }
             // xValue is projection value plus 25 for center of bin.
-          //  var xValue = (-1*(thisProjectionValue+25-2275)); // 25 for centre of bin. -2275 to translate channel number to timestamp difference in presort function.
+            //  var xValue = (-1*(thisProjectionValue+25-2275)); // 25 for centre of bin. -2275 to translate channel number to timestamp difference in presort function.
 
             // yValue is the necessary correction to the Energy centroid to match the centroid which is unaffected by crosstalk
-          //  var yValue = parseFloat(nonCrosstalkEnergy-dataStore.fitResults[thisKey][0][1]) / 1332.492;
+            // Cross-talk inducing energy is 1332.492 keV for 60Co source
+            // Cross-talk inducing energy is 1408.013 keV for 152Eu source
+            //  var yValue = parseFloat(nonCrosstalkEnergy-dataStore.fitResults[thisKey][0][1]) / 1332.492;
+            // const fullEnergy = parseFloat(document.querySelector('input[name="sourceRadios"]:checked')?.value);
+            // This is done once above (outside of the loop)
 
-          //  data.push([xValue,yValue]);
+            //  data.push([xValue,yValue]);
 
-data.push(parseFloat(nonCrosstalkEnergy-dataStore.fitResults[thisKey][0][1]) / 1332.492);
+            data.push(parseFloat(nonCrosstalkEnergy-dataStore.fitResults[thisKey][0][1]) / fullEnergy);
 
 
           } // end of projections loop
 
-/*
-                    // Fill some boundary data to help constrain the fitting
-                    data.push([1800,0.0001]);
-                    data.push([1850,0.0001]);
-                    data.push([1900,0.0001]);
-                    data.push([1950,0.0001]);
-                    data.push([2000,0.0001]);
-                    */
+          /*
+          // Fill some boundary data to help constrain the fitting
+          data.push([1800,0.0001]);
+          data.push([1850,0.0001]);
+          data.push([1900,0.0001]);
+          data.push([1950,0.0001]);
+          data.push([2000,0.0001]);
+          */
 
 
-                    // Test for NaN values and correct to defaults if they are
-                    if(data.every(isNaN)){
-                      for(i=0; i<data.length; i++){
-                        if( isNaN(data[i]) ){ data[i] = 0; }
-                      }
-                    }
-                    if(data.length != 16){
-                      console.log("Length not 16 for "+GeName+", "+thisColor+". "+data);
-                    }
+          // Test for NaN values and correct to defaults if they are
+          if(data.every(isNaN)){
+            for(i=0; i<data.length; i++){
+              if( isNaN(data[i]) ){ data[i] = 0; }
+            }
+          }
+          if(data.length != 16){
+            console.log("Length not 16 for "+GeName+", "+thisColor+". "+data);
+          }
 
           // Save the data for plotting later
           dataStore.fitResultsData[GeName][thisColor] = data;
@@ -711,41 +722,41 @@ data.push(parseFloat(nonCrosstalkEnergy-dataStore.fitResults[thisKey][0][1]) / 1
 
           // Save the fit parameter results for accessing and plotting later
           if(typeof(dataStore.fitResultsParameters[GeName]) == 'undefined'){
-            dataStore.fitResultsParameters[GeName] = {};
-          }
-          dataStore.fitResultsParameters[GeName][thisColor] = result.equation.reverse();
-          console.log(result.points);
-*/
-          // Save these parameters to the THESEcalibrations object used by buildCalfile and updateAnalyzer
-          if(!dataStore.THESEcalibrations[GeName]){ dataStore.THESEcalibrations[GeName] = {}; }
-          if(!dataStore.THESEcalibrations[GeName].crosstalk0){ dataStore.THESEcalibrations[GeName].crosstalk0 = []; dataStore.THESEcalibrations[GeName].crosstalk1 = []; dataStore.THESEcalibrations[GeName].crosstalk2 = []; }
-        //  dataStore.THESEcalibrations[GeName]["crosstalk"+thisMatrixIndex] = dataStore.fitResultsParameters[GeName][thisColor];
-          dataStore.THESEcalibrations[GeName]["crosstalk"+thisMatrixIndex] = data;
-
-          /*
-                    // Test for NaN values and correct to defaults if they are
-                    if(dataStore.fitResultsParameters[GeName][thisColor].every(isNaN)){
-                      console.log("\n\n\n\n------------------------\n------------------------\n------------------------ isNaN \n------------------------\n------------------------\n------------------------\n\n\n");
-                      dataStore.fitResultsParameters[GeName][thisColor] = [0.0,1.0,0.0,0.0,0.0,0.0,0.0];
-                      */
-        //  }
+          dataStore.fitResultsParameters[GeName] = {};
         }
-      } // end of Ge loop
+        dataStore.fitResultsParameters[GeName][thisColor] = result.equation.reverse();
+        console.log(result.points);
+        */
+        // Save these parameters to the THESEcalibrations object used by buildCalfile and updateAnalyzer
+        if(!dataStore.THESEcalibrations[GeName]){ dataStore.THESEcalibrations[GeName] = {}; }
+        if(!dataStore.THESEcalibrations[GeName].crosstalk0){ dataStore.THESEcalibrations[GeName].crosstalk0 = []; dataStore.THESEcalibrations[GeName].crosstalk1 = []; dataStore.THESEcalibrations[GeName].crosstalk2 = []; }
+        //  dataStore.THESEcalibrations[GeName]["crosstalk"+thisMatrixIndex] = dataStore.fitResultsParameters[GeName][thisColor];
+        dataStore.THESEcalibrations[GeName]["crosstalk"+thisMatrixIndex] = data;
 
-      console.log(dataStore);
+        /*
+        // Test for NaN values and correct to defaults if they are
+        if(dataStore.fitResultsParameters[GeName][thisColor].every(isNaN)){
+        console.log("\n\n\n\n------------------------\n------------------------\n------------------------ isNaN \n------------------------\n------------------------\n------------------------\n\n\n");
+        dataStore.fitResultsParameters[GeName][thisColor] = [0.0,1.0,0.0,0.0,0.0,0.0,0.0];
+        */
+        //  }
+      }
+    } // end of Ge loop
 
-      // Create the Launch Submit button to begin the process
-      newButton = document.createElement('button');
-      newButton.setAttribute('id', 'analyzerSubmitButton');
-      newButton.setAttribute('class', 'btn btn-default btn-lg');
-      newButton.innerHTML = "Write Crosstalk Corrections to Analyzer";
-      newButton.style.padding = '4px';
-      newButton.onclick = function(){
-        updateAnalyzer();
-      }.bind(newButton);
-      document.getElementById('postProcessResults').appendChild(newButton);
+    console.log(dataStore);
 
-      // Display the results in the Coefficients table
-      dataStore._crosstalkCorrectionsReport.updateCoefficientsTable();
+    // Create the Launch Submit button to begin the process
+    newButton = document.createElement('button');
+    newButton.setAttribute('id', 'analyzerSubmitButton');
+    newButton.setAttribute('class', 'btn btn-default btn-lg');
+    newButton.innerHTML = "Write Crosstalk Corrections to Analyzer";
+    newButton.style.padding = '4px';
+    newButton.onclick = function(){
+      updateAnalyzer();
+    }.bind(newButton);
+    document.getElementById('postProcessResults').appendChild(newButton);
 
-    }
+    // Display the results in the Coefficients table
+    dataStore._crosstalkCorrectionsReport.updateCoefficientsTable();
+
+  }
